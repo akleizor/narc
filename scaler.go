@@ -215,6 +215,14 @@ func (s *Scaler) Observe(ctx context.Context, jobID, clientStatus string, tasks 
 func (s *Scaler) observe(ctx context.Context, r *runner, clientStatus string, tasks map[string]*api.TaskState) bool {
 	switch clientStatus {
 	case api.AllocClientStatusComplete, api.AllocClientStatusFailed, api.AllocClientStatusLost:
+		// Nomad replaces a lost allocation whatever the reschedule policy,
+		// and the replacement waits forever for the variable finish deletes,
+		// holding the node's resources. Scaling the job to 0 ends it.
+		if clientStatus == api.AllocClientStatusLost {
+			if err := s.nomad.Stop(ctx, r.jobID); err != nil {
+				s.log.Error("stop lost runner failed", "runner", r.name, "error", err)
+			}
+		}
 		s.finish(ctx, r, "allocation "+clientStatus)
 		return true
 	}

@@ -211,6 +211,23 @@ func TestLifecycle(t *testing.T) {
 	}
 }
 
+// A lost allocation's job is scaled to 0. Nomad replaces a lost allocation
+// whatever the reschedule policy, and the replacement waits forever for the
+// JIT config finish has just deleted, holding the node's CPU and memory: three
+// such allocations kept gcp-us2 and gcp-us3 from taking any work (2026-11-27).
+func TestEndedRunnerJobPlacesNothingMore(t *testing.T) {
+	ctx := t.Context()
+	gh, n := &fakeGitHub{}, newFakeNomad()
+	s := newTestScaler(gh, n, 1, 0)
+	s.HandleDesiredRunnerCount(ctx, 1)
+	id := slices.Collect(maps.Keys(n.jobs))[0]
+	s.demand = 0
+	s.Observe(ctx, id, "lost", nil)
+	if !slices.Equal(n.stopped, []string{id}) {
+		t.Fatalf("stopped = %v, want the lost runner's job %s", n.stopped, id)
+	}
+}
+
 func TestDispatchFailureCleansUp(t *testing.T) {
 	gh, n := &fakeGitHub{}, newFakeNomad()
 	n.failDispatch = true
