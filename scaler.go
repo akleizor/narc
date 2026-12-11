@@ -313,14 +313,14 @@ func (s *Scaler) deregister(ctx context.Context, r *runner) {
 // running long after that is stuck (a VM that never powered off, or a task
 // runner that lost track of its VM) and would otherwise hold a slot until
 // max_duration.
-const completedGrace = 10 * time.Minute
+const completedGrace = 2 * time.Minute
 
 // stuckTimeout is how long jobs may wait at GitHub while runners sit idle.
 // A healthy idle runner takes a waiting job within seconds, so idle runners
 // older than this are taken never to have come online (cloud-init failed,
 // say) and are replaced. GitHub's scale set API doesn't say which runners are
 // online.
-const stuckTimeout = 15 * time.Minute
+const stuckTimeout = 2 * time.Minute
 
 // jobsStuck reports whether GitHub has had more jobs assigned than this
 // scale set has busy runners for longer than stuckTimeout. Adopted runners
